@@ -1,0 +1,7 @@
+{
+  "appId": "com.blessed.hotel",
+  "appName": "Отель BLESSED",
+  "webDir": "www",
+  "backgroundColor": "#12061a",
+  "android": { "allowMixedContent": false }
+}
