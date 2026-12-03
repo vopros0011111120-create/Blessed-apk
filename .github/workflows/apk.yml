@@ -13,6 +13,7 @@ jobs:
       - name: Скачать игру с сервера
         run: |
           mkdir -p www/fonts assets
+          cp icon-*.png assets/
           curl -fL -o www/index.html https://blessbot.duckdns.org/blessed/index.html
           curl -L -o www/fonts/ps2p.ttf https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
           python3 - <<'PY'
@@ -23,28 +24,6 @@ jobs:
           if '<!doctype' not in s.lower():
               s='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>'+s+'</body></html>'
           open(p,'w',encoding='utf-8').write(s)
-          PY
-      - name: Иконка
-        run: |
-          python3 - <<'PY'
-          import zlib,struct
-          def png(path,bg,fg):
-              n=1024
-              rows=[]
-              for y in range(n):
-                  r=bytearray([0])
-                  for x in range(n):
-                      inside=300<=x<724 and 220<=y<804 and not (420<=x<604 and (330<=y<410 or 614<=y<694))
-                      r+=bytes(fg if inside else bg)
-                  rows.append(bytes(r))
-              raw=b''.join(rows)
-              def ch(t,d):
-                  c=struct.pack('>I',len(d))+t+d
-                  return c+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
-              open(path,'wb').write(b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',n,n,8,6,0,0,0))+ch(b'IDAT',zlib.compress(raw,6))+ch(b'IEND',b''))
-          png('assets/icon-background.png',(18,6,26,255),(18,6,26,255))
-          png('assets/icon-foreground.png',(0,0,0,0),(255,230,0,255))
-          png('assets/icon-only.png',(18,6,26,255),(255,230,0,255))
           PY
       - run: npm install
       - run: npx cap add android
