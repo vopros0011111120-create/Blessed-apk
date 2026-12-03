@@ -1,8 +1,6 @@
 name: Build APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,21 +10,28 @@ jobs:
         with: { node-version: 20 }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Встроить шрифт (чтобы игра выглядела так же без интернета)
+      - name: Скачать игру с сервера
         run: |
-          mkdir -p www/fonts
+          mkdir -p www/fonts assets
+          curl -fL -o www/index.html https://blessbot.duckdns.org/blessed/index.html
           curl -L -o www/fonts/ps2p.ttf https://github.com/google/fonts/raw/main/ofl/pressstart2p/PressStart2P-Regular.ttf
           python3 - <<'PY'
           p='www/index.html'
           s=open(p,encoding='utf-8').read()
           face="<style>@font-face{font-family:'Press Start 2P';src:url('fonts/ps2p.ttf') format('truetype');font-display:block}</style>"
           s=s.replace('</head>',face+'</head>',1) if '</head>' in s else face+s
+          if '<!doctype' not in s.lower():
+              s='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>'+s+'</body></html>'
           open(p,'w',encoding='utf-8').write(s)
           PY
+      - name: Иконка
+        run: |
+          convert -size 1024x1024 xc:'#12061a' assets/icon-background.png
+          convert -size 1024x1024 xc:none -fill '#ffe600' -gravity center -pointsize 560 -annotate 0 'B' assets/icon-foreground.png
+          convert -size 1024x1024 xc:'#12061a' -fill '#ffe600' -gravity center -pointsize 560 -annotate 0 'B' assets/icon-only.png
       - run: npm install
       - run: npx cap add android
-      - name: Иконки
-        run: npx capacitor-assets generate --android
+      - run: npx capacitor-assets generate --android
       - name: Горизонтальная ориентация и полный экран
         run: |
           M=android/app/src/main/AndroidManifest.xml
@@ -39,4 +44,3 @@ jobs:
         with:
           name: blessed-hotel-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
